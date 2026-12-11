@@ -2,25 +2,13 @@
 (function () {
   var base = (document.currentScript && document.currentScript.src) || location.href;
   var LOGO = new URL('assets/ragatv-logo.jpg', base).href;
-  var WORDS = [
-    'Siddha Maruthuvam — சித்த மருத்துவம்',
-    'Nadi Pariksha — pulse diagnosis',
-    'Varmam therapy',
-    'Thokkanam massage',
-    'Kayakalpam rejuvenation',
-    'Herbal Chooranam & Lehiyam',
-    'Thailam oil therapy',
-    'Kudineer herbal decoctions',
-    'Vatham · Pitham · Kabam balance',
-    'Homeopathy remedies — gentle & natural',
-    'Holistic healing for body & mind'
-  ];
+  var WORDS = ['Digital Marketing', 'Branding', 'Bulk Message', 'Website Development'];
   var CSS = '.bl{position:fixed;inset:0;z-index:9999;background:#000;color:#fff;overflow:auto;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}'
     + '.bl *{box-sizing:border-box}.bl img{max-width:100%}'
-    + '.bl-in{max-width:1040px;margin:0 auto;padding:18px 18px 40px}'
-    + '.bl-logo{display:block;width:auto;max-width:min(100%,860px);max-height:48vh;margin:0 auto;border-radius:18px}'
-    + '.bl-row{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:48px;align-items:center;margin-top:26px}'
-    + '.bl-form{margin-top:22px;background:#0b0f14;border:2px solid #17bfd3;border-radius:16px;padding:20px}'
+    + '.bl-in{max-width:1200px;margin:0 auto;padding:22px 22px 40px}'
+    + '.bl-logo{display:block;width:100%;max-height:44vh;object-fit:contain;object-position:left center;border-radius:18px}'
+    + '.bl-top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}'
+    + '.bl-form{width:100%;max-width:420px;margin:34px auto 0;background:#0b0f14;border:2px solid #17bfd3;border-radius:16px;padding:20px}'
     + '.bl-form h2{margin:0 0 10px;font-size:20px;color:#fff}'
     + '.bl-form input{display:block;width:100%;margin:8px 0;padding:12px;border-radius:10px;border:1px solid #2a3340;background:#11161d;color:#fff;font:inherit;font-size:15px}'
     + '.bl-form input:focus{outline:none;border-color:#17bfd3}'
@@ -36,7 +24,7 @@
     + '.bl-type span{background:linear-gradient(90deg,#ffde00,#7dc900 55%,#17bfd3);-webkit-background-clip:text;background-clip:text;color:transparent}'
     + '.bl-type b{display:inline-block;width:2px;height:1.1em;background:#17bfd3;margin-left:2px;vertical-align:-3px;animation:blc 1s steps(1) infinite}'
     + '@keyframes blc{50%{opacity:0}}'
-    + '@media(max-width:760px){.bl-row{grid-template-columns:1fr;gap:22px}.bl-side{order:-1;text-align:center}.bl-form{margin-top:0}}';
+    + '@media(max-width:760px){.bl-top{grid-template-columns:1fr;gap:16px}.bl-logo{object-position:center}.bl-side{text-align:center}.bl-form{margin-top:22px}}';
   var timer = null;
   function css() {
     if (document.getElementById('bl-css')) return;
@@ -59,11 +47,11 @@
   // Puts the branded login screen into `host` (an element; created fixed full-screen) with `formHtml` inside the login box.
   window.brandScreen = function (host, title, formHtml) {
     css();
-    host.innerHTML = '<div class="bl"><div class="bl-in"><img class="bl-logo" src="' + LOGO + '" alt="RAGA TV — Your brand, our screen, infinite reach">'
-      + '<div class="bl-row"><div class="bl-form"><h2>' + title + '</h2>' + formHtml + '</div>'
+    host.innerHTML = '<div class="bl"><div class="bl-in"><div class="bl-top"><img class="bl-logo" src="' + LOGO + '" alt="RAGA TV — Your brand, our screen, infinite reach">'
       + '<div class="bl-side"><h1 class="bl-name"><span class="bl-y">RAGA</span><span class="bl-c">TV</span></h1>'
-      + '<div class="bl-brand">Siddha &amp; Homeopathy</div>'
-      + '<div class="bl-type"><i>🌿</i><span> </span><b></b></div></div></div></div></div>';
+      + '<div class="bl-brand">Digital Marketing</div>'
+      + '<div class="bl-type"><i>🚀</i><span> </span><b></b></div></div></div>'
+      + '<div class="bl-form"><h2>' + title + '</h2>' + formHtml + '</div></div></div>';
     type(host.querySelector('.bl-type span'));
     return host;
   };
