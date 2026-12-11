@@ -49,7 +49,7 @@ function blocked(h){app.innerHTML=`<div class="ov"><div>${h}<button class="g" st
 async function start(){
  try{ME=await rpc('my_account')}catch(e){ME=null}
  if(!ME){blocked('<h2>No reseller panel</h2><div>This login does not have a reseller panel.</div>');return}
- if(ME.role==='owner'){location.href=new URL('../superadmin/',location.href).href;return}
+ if(ME.role==='owner'){app.innerHTML=`<div class="ov"><div><h2 style="color:#fff">You are logged in as Super Admin</h2><div style="opacity:.85;font-size:14px">This is the Reseller Panel. To open it, logout and login with a reseller email. (Tip: use an Incognito window to stay logged in as Super Admin here.)</div><button onclick="logout()">Logout &amp; login as reseller</button><button class="g" style="color:#fff" onclick="location.href=new URL('../superadmin/',location.href).href">Go to Super Admin</button></div></div>`;return}
  if(ME.role!=='reseller'){location.href=studio();return}
  if(ME.disabled){blocked('<h2>Panel switched off</h2><div>Your reseller panel was switched off. Please contact the Super Admin.</div>');return}
  if(!ME.active){keyScreen();return}
