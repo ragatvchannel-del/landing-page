@@ -27,6 +27,7 @@ button.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}butto
 <div id="app"></div><div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../config.js"></script>
+<script src="../brand.js"></script>
 <script>
 const C=window.APP_CONFIG||{},URL_=(C.SUPABASE_URL||'').replace(/\/$/,''),KEY=C.SUPABASE_ANON_KEY||'';
 const $=s=>document.querySelector(s),app=$('#app');
@@ -41,7 +42,7 @@ const dleft=x=>x&&x.expires_at?Math.ceil((new Date(x.expires_at)-new Date())/864
 const studio=()=>new URL('../admin/',location.href).href;
 
 function login(msg){
- app.innerHTML=`<div class="ov"><div><h2 style="color:#fff">Reseller Panel login</h2><input id="e" type="email" placeholder="Email"><input id="p" type="password" placeholder="Password"><button id="b">Login</button><div id="m" style="color:#f5a3a3;margin-top:8px;font-size:13px">${esc(msg||'')}</div></div></div>`;
+ brandScreen(app,'🏢 Reseller Panel login',`<input id="e" type="email" placeholder="Email"><input id="p" type="password" placeholder="Password"><button id="b">Login</button><div id="m" class="bl-msg">${esc(msg||'')}</div>`);
  const go=async()=>{$('#m').textContent='Signing in…';const r=await sb.auth.signInWithPassword({email:$('#e').value.trim(),password:$('#p').value});if(r.error){$('#m').textContent=r.error.message;return}start()};
  $('#b').onclick=go;$('#p').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
 }

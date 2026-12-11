@@ -82,7 +82,10 @@
   }
 
   function showLogin() {
-    var o = overlay('<h2 style="margin:0 0 8px">Studio login</h2><input id="lgE" type="email" placeholder="Email" style="' + IN + '"><input id="lgP" type="password" placeholder="Password" style="' + IN + '"><button id="lgB" style="' + BT + '">Login</button><div id="lgM" style="color:#f5a3a3;margin-top:8px;font-size:13px"></div>');
+    var form = '<input id="lgE" type="email" placeholder="Email"><input id="lgP" type="password" placeholder="Password"><button id="lgB">Login</button><div id="lgM" class="bl-msg"></div>';
+    var o;
+    if (window.brandScreen) { o = document.createElement('div'); document.body.appendChild(o); window.brandScreen(o, '🧑‍💼 Admin Panel login', form); }
+    else o = overlay('<h2 style="margin:0 0 8px">Studio login</h2>' + form.replace(/<input /g, '<input style="' + IN + '" ').replace('<button ', '<button style="' + BT + '" '));
     var go = async function () {
       var m = o.querySelector('#lgM'); m.textContent = 'Signing in…';
       var res = await sb.auth.signInWithPassword({ email: o.querySelector('#lgE').value.trim(), password: o.querySelector('#lgP').value });
