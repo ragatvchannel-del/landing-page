@@ -31,7 +31,9 @@
     + '.bl-name{font-size:clamp(46px,8vw,88px);font-weight:900;line-height:1;letter-spacing:2px;margin:0}'
     + '.bl-name .bl-y{color:#ffde00}.bl-name .bl-c{color:#17bfd3;margin-left:.18em}'
     + '.bl-brand{margin-top:12px;font-size:clamp(20px,3vw,28px);font-weight:800;color:#7dc900}'
-    + '.bl-type{margin-top:14px;font-size:17px;color:#cfd6df;min-height:26px}'
+    + '.bl-type{margin-top:14px;font-size:17px;font-weight:800;letter-spacing:.6px;min-height:26px;text-shadow:0 0 14px rgba(23,191,211,.35)}'
+    + '.bl-type i{font-style:normal;margin-right:6px}'
+    + '.bl-type span{background:linear-gradient(90deg,#ffde00,#7dc900 55%,#17bfd3);-webkit-background-clip:text;background-clip:text;color:transparent}'
     + '.bl-type b{display:inline-block;width:2px;height:1.1em;background:#17bfd3;margin-left:2px;vertical-align:-3px;animation:blc 1s steps(1) infinite}'
     + '@keyframes blc{50%{opacity:0}}'
     + '@media(max-width:760px){.bl-row{grid-template-columns:1fr;gap:22px}.bl-side{order:-1;text-align:center}.bl-form{margin-top:0}}';
@@ -61,7 +63,7 @@
       + '<div class="bl-row"><div class="bl-form"><h2>' + title + '</h2>' + formHtml + '</div>'
       + '<div class="bl-side"><h1 class="bl-name"><span class="bl-y">RAGA</span><span class="bl-c">TV</span></h1>'
       + '<div class="bl-brand">Siddha &amp; Homeopathy</div>'
-      + '<div class="bl-type"><span> </span><b></b></div></div></div></div></div>';
+      + '<div class="bl-type"><i>🌿</i><span> </span><b></b></div></div></div></div></div>';
     type(host.querySelector('.bl-type span'));
     return host;
   };
