@@ -1,0 +1,77 @@
+/* RAGA TV colourful theme for the inside of the Super Admin, Reseller and Admin panels.
+   Everything is scoped to #app>.w (the panel screens), so customer landing pages are not touched. */
+:root{--rg-y:#ffde00;--rg-c:#17bfd3;--rg-g:#7dc900;--rg-p:#ff5c8a;--rg-v:#7c3aed;--rg-o:#ff8a00}
+body{background:linear-gradient(180deg,color-mix(in srgb,var(--rg-c) 9%,var(--bg)) 0,var(--bg) 340px) no-repeat,var(--bg)}
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:5px;z-index:40;background:linear-gradient(90deg,var(--rg-y),var(--rg-g),var(--rg-c),var(--rg-v),var(--rg-p));background-size:200% 100%;animation:rgSlide 6s linear infinite}
+@keyframes rgSlide{to{background-position:200% 0}}
+@keyframes rgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* wider on every screen */
+#app>.w{max-width:min(1400px,100%);padding:22px clamp(12px,2.5vw,32px) 90px}
+
+/* heading */
+#app>.w h1{font-size:clamp(22px,2.6vw,30px);font-weight:900;letter-spacing:.3px;background:linear-gradient(90deg,var(--rg-c),var(--rg-g) 60%,#e0b800);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* cards */
+#app>.w .c{position:relative;border-radius:16px;border:1px solid var(--bd);border-top:4px solid var(--rg-c);box-shadow:0 6px 22px rgba(15,23,42,.07);animation:rgIn .35s ease both;transition:box-shadow .25s,transform .25s}
+#app>.w .c:hover{box-shadow:0 12px 30px rgba(15,23,42,.12)}
+#app>.w .c:nth-of-type(4n+2){border-top-color:var(--rg-g)}
+#app>.w .c:nth-of-type(4n+3){border-top-color:#f5b800}
+#app>.w .c:nth-of-type(4n){border-top-color:var(--rg-v)}
+#app>.w .c h2{font-size:clamp(16px,1.6vw,19px)}
+
+/* list items (panels, keys, links) */
+#app>.w .it,#app>.w .item{border:1px solid var(--bd);border-left:4px solid var(--rg-c);border-radius:12px;background:color-mix(in srgb,var(--card) 92%,var(--rg-c));transition:transform .2s,box-shadow .2s,border-color .2s}
+#app>.w .it:hover,#app>.w .item:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(15,23,42,.1);border-left-color:var(--rg-g)}
+@media(min-width:1100px){
+ #app>.w .c:has(>.it),#app>.w .c:has(>.item){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start}
+ #app>.w .c:has(>.it)>:not(.it),#app>.w .c:has(>.item)>:not(.item){grid-column:1/-1}
+ #app>.w .c:has(>.it)>.it,#app>.w .c:has(>.item)>.item{margin-top:0}
+}
+
+/* summary tiles */
+#app>.w .sum{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+#app>.w .sum div{position:relative;overflow:hidden;border-radius:16px;border:0;color:#fff;padding:14px 16px;box-shadow:0 8px 20px rgba(15,23,42,.12);animation:rgIn .35s ease both;transition:transform .2s}
+#app>.w .sum div:hover{transform:translateY(-3px) scale(1.02)}
+#app>.w .sum div::after{content:"";position:absolute;right:-18px;top:-18px;width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,.18)}
+#app>.w .sum div:nth-child(8n+1){background:linear-gradient(135deg,#7c3aed,#a855f7)}
+#app>.w .sum div:nth-child(8n+2){background:linear-gradient(135deg,#0891b2,#17bfd3)}
+#app>.w .sum div:nth-child(8n+3){background:linear-gradient(135deg,#2563eb,#3b82f6)}
+#app>.w .sum div:nth-child(8n+4){background:linear-gradient(135deg,#15803d,#65a30d)}
+#app>.w .sum div:nth-child(8n+5){background:linear-gradient(135deg,#ea580c,#f59e0b)}
+#app>.w .sum div:nth-child(8n+6){background:linear-gradient(135deg,#be123c,#f43f5e)}
+#app>.w .sum div:nth-child(8n+7){background:linear-gradient(135deg,#475569,#64748b)}
+#app>.w .sum div:nth-child(8n){background:linear-gradient(135deg,#0f766e,#14b8a6)}
+#app>.w .sum b,#app>.w .sum b.ok,#app>.w .sum b.warn,#app>.w .sum b.bad{color:#fff;font-size:clamp(24px,2.4vw,30px)}
+#app>.w .sum .mu{color:rgba(255,255,255,.9)}
+
+/* tabs */
+#app>.w .tabs{gap:10px}
+#app>.w .tabs button{border-radius:30px;font-weight:600;background:var(--card);color:var(--tx);border:1px solid var(--bd);box-shadow:0 2px 6px rgba(15,23,42,.06);transition:transform .15s,box-shadow .2s,background .2s}
+#app>.w .tabs button:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(15,23,42,.12);border-color:var(--rg-c)}
+#app>.w .tabs button.on{color:#fff;border-color:transparent;background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 45%,var(--rg-c)));box-shadow:0 6px 16px color-mix(in srgb,var(--ac) 40%,transparent)}
+
+/* inputs */
+#app>.w input,#app>.w select,#app>.w textarea{border-radius:10px;border:1.5px solid var(--bd);transition:border-color .2s,box-shadow .2s;min-height:42px}
+#app>.w input:focus,#app>.w select:focus,#app>.w textarea:focus{outline:none;border-color:var(--rg-c);box-shadow:0 0 0 4px color-mix(in srgb,var(--rg-c) 22%,transparent)}
+#app>.w .row{gap:10px}
+
+/* buttons */
+#app>.w button{border-radius:10px;font-weight:600;min-height:40px;background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 55%,var(--rg-c)));color:#fff;box-shadow:0 3px 10px color-mix(in srgb,var(--ac) 30%,transparent);transition:transform .15s,box-shadow .2s,filter .2s}
+#app>.w button:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 8px 18px color-mix(in srgb,var(--ac) 38%,transparent)}
+#app>.w button:active{transform:translateY(0)}
+#app>.w button.g{background:var(--card);color:var(--tx);border:1.5px solid var(--bd);box-shadow:none}
+#app>.w button.g:hover{border-color:var(--rg-c);color:var(--rg-c);box-shadow:0 6px 14px rgba(15,23,42,.08)}
+#app>.w button.r{background:linear-gradient(135deg,#be123c,#f43f5e);color:#fff;box-shadow:0 3px 10px rgba(225,29,72,.3)}
+
+/* status text */
+#app>.w .st.ok,#app>.w .ok{color:#16a34a}#app>.w .st.warn,#app>.w .warn{color:#ea580c}#app>.w .st.bad,#app>.w .bad{color:#e11d48}
+#app>.w .k{color:var(--rg-v)}
+#app>.w .link{border:1px dashed var(--rg-c);background:color-mix(in srgb,var(--rg-c) 8%,var(--bg))}
+
+/* small screens */
+@media(max-width:600px){
+ #app>.w .sum{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app>.w .tabs button{flex:1 1 calc(50% - 10px)}
+ #app>.w .row>input,#app>.w .row>select{flex:1 1 100%}
+}
