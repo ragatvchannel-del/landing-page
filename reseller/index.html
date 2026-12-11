@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Reseller Panel</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--tx:#14181f;--mu:#667085;--bd:#e1e5ea;--ac:#6d28d9;--rd:#b42318;--or:#b54708;--gr:#067647}
+@media(prefers-color-scheme:dark){:root{--bg:#10141a;--card:#181d25;--tx:#eef1f5;--mu:#98a2b3;--bd:#2a313c;--ac:#7c3aed}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.w{max-width:900px;margin:0 auto;padding:16px 16px 80px}
+h1{font-size:22px;margin:8px 0 14px}h2{font-size:17px;margin:0 0 10px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+input,select,textarea{padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;min-width:0}
+button{padding:9px 14px;border:0;border-radius:8px;background:var(--ac);color:#fff;font:inherit;cursor:pointer}
+button.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}button.r{background:var(--rd)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row>input,.row>select{flex:1 1 140px}
+.mu{color:var(--mu);font-size:13px}.k{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;word-break:break-all}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1;background:var(--card);color:var(--tx);border:1px solid var(--bd)}.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.sum div{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}.sum b{display:block;font-size:22px}
+.it{border:1px dashed var(--bd);border-radius:10px;padding:10px;margin-top:10px}
+.st{font-weight:600}.ok{color:var(--gr)}.warn{color:var(--or)}.bad{color:var(--rd)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;max-width:90vw;display:none;z-index:99}
+.ov{position:fixed;inset:0;background:#0f1218;color:#fff;display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.ov>div{width:100%;max-width:380px}.ov input{width:100%;margin:6px 0;padding:11px;background:#1b2029;color:#fff;border-color:#444}.ov button{width:100%;margin-top:8px;padding:12px}
+</style></head>
+<body>
+<div id="app"></div><div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../config.js"></script>
+<script>
+const C=window.APP_CONFIG||{},URL_=(C.SUPABASE_URL||'').replace(/\/$/,''),KEY=C.SUPABASE_ANON_KEY||'';
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TN={demo7:'7-day demo',month1:'1 month',year1:'1 year'};
+let sb,ME=null,TAB='admins',ADMINS=[],KEYS=[],AQ='',KF='unused';
+function toast(m,t){const e=$('#toast');e.textContent=m;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',t||4000)}
+function cp(t){try{navigator.clipboard.writeText(t);toast('Copied',2000)}catch(e){prompt('Copy:',t)}}
+const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data};
+const err=e=>(e&&(e.message||e.details))||'error';
+const dleft=x=>x&&x.expires_at?Math.ceil((new Date(x.expires_at)-new Date())/864e5):null;
+const studio=()=>new URL('../admin/',location.href).href;
+
+function login(msg){
+ app.innerHTML=`<div class="ov"><div><h2 style="color:#fff">Reseller Panel login</h2><input id="e" type="email" placeholder="Email"><input id="p" type="password" placeholder="Password"><button id="b">Login</button><div id="m" style="color:#f5a3a3;margin-top:8px;font-size:13px">${esc(msg||'')}</div></div></div>`;
+ const go=async()=>{$('#m').textContent='Signing in…';const r=await sb.auth.signInWithPassword({email:$('#e').value.trim(),password:$('#p').value});if(r.error){$('#m').textContent=r.error.message;return}start()};
+ $('#b').onclick=go;$('#p').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+}
+function blocked(h){app.innerHTML=`<div class="ov"><div>${h}<button class="g" style="color:#fff" onclick="logout()">Logout</button></div></div>`}
+async function start(){
+ try{ME=await rpc('my_account')}catch(e){ME=null}
+ if(!ME){blocked('<h2>No reseller panel</h2><div>This login does not have a reseller panel.</div>');return}
+ if(ME.role==='owner'){location.href=new URL('../superadmin/',location.href).href;return}
+ if(ME.role!=='reseller'){location.href=studio();return}
+ if(ME.disabled){blocked('<h2>Panel switched off</h2><div>Your reseller panel was switched off. Please contact the Super Admin.</div>');return}
+ if(!ME.active){keyScreen();return}
+ await loadAll();draw();
+}
+function keyScreen(){
+ const was=ME.expires_at?'Your reseller panel licence ended on '+new Date(ME.expires_at).toLocaleDateString()+'.':'Your reseller panel is new.';
+ app.innerHTML=`<div class="ov"><div><h2 style="color:#fff">🔑 Open your reseller panel</h2><div style="opacity:.85;font-size:14px">${esc(was)} Enter a 7-day demo, 1-month or 1-year <b>reseller</b> key (starts with RD7 / RM1 / RY1).</div><input id="k" placeholder="RY1-XXXX-XXXX-XXXX-XXXX" style="text-transform:uppercase"><button id="b">Activate</button><button class="g" style="color:#fff" onclick="logout()">Logout</button><div id="m" style="color:#f5a3a3;margin-top:8px;font-size:13px"></div></div></div>`;
+ $('#b').onclick=async()=>{const v=$('#k').value.trim();if(!v){$('#m').textContent='Enter the key first';return}$('#m').textContent='Checking…';
+  try{const r=await rpc('activate_my_key',{p_key:v.toUpperCase()});if(!r||!r.ok){$('#m').textContent=(r&&r.error)||'Could not activate';return}start()}catch(e){$('#m').textContent=err(e)}};
+}
+async function loadAll(){
+ try{ME=await rpc('my_account')||ME}catch(e){}
+ try{ADMINS=await rpc('reseller_list_admins')}catch(e){toast('Could not load admin panels: '+err(e),8000);ADMINS=[]}
+ const k=await sb.from('account_keys').select('*').order('created_at',{ascending:false}).limit(1000);
+ if(k.error)toast('Could not load keys: '+err(k.error),8000);else KEYS=k.data;
+}
+function myStat(){const d=dleft(ME),dt=new Date(ME.expires_at).toLocaleDateString();return[(d<=7?'🟠':'🟢')+' Reseller panel active — '+d+' day'+(d>1?'s':'')+' left (until '+dt+') · '+(TN[ME.license_type]||''),d<=7?'warn':'ok']}
+function draw(){
+ const act=ADMINS.filter(a=>!a.disabled&&dleft(a)>0).length,soon=ADMINS.filter(a=>{const d=dleft(a);return !a.disabled&&d>0&&d<=7}).length;
+ const un=KEYS.filter(k=>k.status==='unused'),links=ADMINS.reduce((n,a)=>n+Number(a.pages||0),0);
+ const tb=(t,l)=>`<button class="${TAB===t?'on':''}" onclick="tab('${t}')">${l}</button>`;
+ const [s,c]=myStat();
+ app.innerHTML=`<div class="w"><div class="row" style="justify-content:space-between"><h1>🏢 Reseller Panel${ME.name?' — '+esc(ME.name):''}</h1><button class="g" onclick="logout()">Logout</button></div>
+ <div class="c"><div class="st ${c}">${esc(s)}</div><div class="row" style="margin-top:8px"><input id="mk" placeholder="Enter a reseller key (RM1 / RY1) to extend" style="text-transform:uppercase"><button onclick="extendMe()">Activate</button></div></div>
+ <div class="sum"><div><b>${ADMINS.length}</b><span class="mu">Admin panels</span></div><div><b class="ok">${act}</b><span class="mu">Active</span></div><div><b class="warn">${soon}</b><span class="mu">Expiring in 7 days</span></div><div><b class="bad">${ADMINS.length-act}</b><span class="mu">Expired / off</span></div><div><b>${links}</b><span class="mu">Customer links</span></div><div><b>${un.length}</b><span class="mu">Unused keys</span></div></div>
+ <div class="tabs">${tb('admins','🧑‍💼 Admin panels')}${tb('keys','🔑 My keys')}</div>
+ ${TAB==='admins'?adminsHTML():keysHTML()}</div>`;
+}
+window.tab=t=>{TAB=t;draw()};
+window.logout=async()=>{await sb.auth.signOut();location.reload()};
+window.refresh=async()=>{await loadAll();draw()};
+window.extendMe=async()=>{const v=$('#mk').value.trim();if(!v){toast('Enter the key first',3000);return}try{const r=await rpc('activate_my_key',{p_key:v.toUpperCase()});if(!r||!r.ok){toast((r&&r.error)||'Could not activate',8000);return}toast('✓ Extended until '+new Date(r.expires_at).toLocaleDateString(),6000);refresh()}catch(e){toast(err(e),8000)}};
+
+/* ---------- admin panels ---------- */
+const keyOpts=()=>{const u=KEYS.filter(k=>k.status==='unused'&&k.role==='admin');return `<option value="">— choose a key from my stock (${u.length}) —</option>`+u.map(k=>`<option value="${esc(k.key)}">${esc(TN[k.type])} · ${esc(k.key)}${k.note?' · '+esc(k.note):''}</option>`).join('')};
+function aStat(a){
+ if(a.disabled)return['⛔ Switched off by you','bad'];
+ if(!a.expires_at)return['🔒 No key yet — panel locked','bad'];
+ const d=dleft(a),dt=new Date(a.expires_at).toLocaleDateString();
+ if(d<=0)return['🔴 Expired on '+dt+' — panel and links OFF','bad'];
+ return[(d<=7?'🟠':'🟢')+' Active — '+d+' day'+(d>1?'s':'')+' left (until '+dt+') · '+(TN[a.license_type]||''),d<=7?'warn':'ok'];
+}
+function adminsHTML(){
+ const q=AQ.toLowerCase(),L=ADMINS.filter(a=>!q||(a.name+' '+a.email+' '+a.phone+' '+a.note).toLowerCase().includes(q));
+ return `<div class="c"><h2>➕ Create an admin panel</h2><div class="row"><input id="cn" placeholder="Name / business"><input id="cph" placeholder="Phone / WhatsApp"></div><div class="row" style="margin-top:8px"><input id="ce" type="email" placeholder="Email (login)"><input id="cpw" type="text" placeholder="Password (min 6)"></div><div class="row" style="margin-top:8px"><select id="ck">${keyOpts()}</select><button onclick="mkAdmin()">Create</button></div>
+ <div class="mu" style="margin-top:8px">Give them the Studio link <b>${esc(studio())}</b> with this email and password. They can create many customer links (many brands, many links per brand). Pick a key now, or they can type a key on their first login.</div></div>
+ <div class="c"><h2>My admin panels (${ADMINS.length})</h2><input id="aq" style="width:100%" placeholder="Search name / email / phone" value="${esc(AQ)}" oninput="AQ=this.value;clearTimeout(window.qt);window.qt=setTimeout(()=>{draw();const e=$('#aq');e.focus();e.setSelectionRange(9999,9999)},350)">
+ ${L.map(a=>{const[s,c]=aStat(a);return `<div class="it"><div><b>${esc(a.name||a.email)}</b> <span class="mu">${esc(a.email)}${a.phone?' · 📞 '+esc(a.phone):''}</span></div><div class="mu">🔗 ${a.pages} customer link${a.pages==1?'':'s'} · 🏷 ${a.brands} brand${a.brands==1?'':'s'} · 💬 ${a.wa} WhatsApp clicks · made ${new Date(a.created_at).toLocaleDateString()}</div><div class="st ${c}">${esc(s)}</div>
+ <div class="row" style="margin-top:8px"><select id="k_${a.user_id}">${keyOpts()}</select><input id="t_${a.user_id}" placeholder="…or type a key" style="text-transform:uppercase"><button onclick="give('${a.user_id}')">Give key</button></div>
+ <div class="row" style="margin-top:8px"><input id="n_${a.user_id}" placeholder="Name" value="${esc(a.name)}"><input id="p_${a.user_id}" placeholder="Phone" value="${esc(a.phone)}"><input id="o_${a.user_id}" placeholder="Note" value="${esc(a.note)}"><button class="g" onclick="svA('${a.user_id}')">Save</button><button class="${a.disabled?'':'r'}" onclick="onoff('${a.user_id}',${!a.disabled})">${a.disabled?'Switch ON':'Switch OFF'}</button></div></div>`}).join('')||'<div class="mu" style="margin-top:8px">No admin panels yet.</div>'}</div>`;
+}
+window.mkAdmin=async()=>{
+ const name=$('#cn').value.trim(),phone=$('#cph').value.trim(),email=$('#ce').value.trim(),pw=$('#cpw').value,key=$('#ck').value;
+ if(!email||pw.length<6){toast('Enter email and a password of at least 6 characters',6000);return}
+ try{
+  toast('Creating…',0);
+  const uid=await rpc('reseller_create_admin',{p_email:email,p_password:pw,p_name:name,p_phone:phone,p_note:''});
+  let msg='Admin panel created ✓';
+  if(key){const k=await rpc('reseller_apply_key',{p_user:uid,p_key:key});msg+=k&&k.ok?' · active until '+new Date(k.expires_at).toLocaleDateString():' · key not applied: '+((k&&k.error)||'error')}
+  toast(msg+' — login details copied',9000);
+  cp('Studio: '+studio()+'\nEmail: '+email+'\nPassword: '+pw);
+  await refresh();
+ }catch(e){toast('Could not create: '+err(e),9000)}
+};
+window.give=async id=>{const v=($('#t_'+id).value.trim()||$('#k_'+id).value).toUpperCase();if(!v){toast('Choose or type a key',3000);return}
+ try{const r=await rpc('reseller_apply_key',{p_user:id,p_key:v});if(!r||!r.ok){toast((r&&r.error)||'Could not apply',8000);return}toast('✓ Active until '+new Date(r.expires_at).toLocaleDateString(),5000);refresh()}catch(e){toast(err(e),8000)}};
+const upd=(id,dis)=>rpc('reseller_update_admin',{p_user:id,p_name:$('#n_'+id).value,p_phone:$('#p_'+id).value,p_note:$('#o_'+id).value,p_disabled:dis});
+window.svA=async id=>{const a=ADMINS.find(x=>x.user_id===id);try{await upd(id,!!(a&&a.disabled));toast('Saved ✓',2500);refresh()}catch(e){toast(err(e),8000)}};
+window.onoff=async(id,dis)=>{if(dis&&!confirm('Switch this admin panel OFF? Its customer links stop working.'))return;try{await upd(id,dis);refresh()}catch(e){toast(err(e),8000)}};
+
+/* ---------- keys ---------- */
+function keysHTML(){
+ const L=KEYS.filter(k=>KF==='all'||k.status===KF);
+ return `<div class="c"><h2>Make 7-day demo keys</h2><div class="row"><input id="dn" type="number" min="1" max="20" value="1" style="max-width:100px"><input id="dno" placeholder="Note (client name)"><button onclick="genDemo()">Generate demo keys</button></div><div class="mu" style="margin-top:6px">Demo keys open a NEW admin panel for 7 days. 1-month and 1-year admin keys come from the Super Admin — ask them to add keys to your stock.</div><div id="newk"></div></div>
+ <div class="c"><h2>My key stock</h2><div class="row"><select onchange="KF=this.value;draw()"><option value="unused"${KF==='unused'?' selected':''}>Unused</option><option value="used"${KF==='used'?' selected':''}>Used</option><option value="all"${KF==='all'?' selected':''}>All</option></select></div>
+ ${L.map(k=>`<div class="it"><div class="k"><b>${esc(k.key)}</b></div><div class="mu">Admin panel · ${esc(TN[k.type]||k.type)}${k.note?' · '+esc(k.note):''} · ${k.status==='used'?'✅ used by <b>'+esc(k.used_email||'')+'</b> ('+new Date(k.used_at).toLocaleDateString()+')':'🆕 unused'}</div><div class="row" style="margin-top:6px"><button class="g" onclick="cp('${esc(k.key)}')">Copy</button></div></div>`).join('')||'<div class="mu" style="margin-top:8px">No keys.</div>'}</div>`;
+}
+window.genDemo=async()=>{const n=Math.min(20,Math.max(1,parseInt($('#dn').value)||1)),note=$('#dno').value;
+ try{const ks=await rpc('reseller_generate_demo_keys',{p_count:n,p_note:note});await loadAll();draw();
+  $('#newk').innerHTML=`<div class="it"><div class="mu">New demo keys (${ks.length})</div><textarea id="nk" rows="${Math.min(8,ks.length+1)}" style="width:100%;margin-top:6px" readonly>${esc(ks.join('\n'))}</textarea><button class="g" style="margin-top:6px" onclick="cp($('#nk').value)">Copy all</button></div>`;
+  toast('Generated '+ks.length+' key(s)',3000)}catch(e){toast('Could not generate: '+err(e),9000)}};
+
+(async()=>{
+ if(!URL_||!KEY||/YOUR_/.test(URL_+KEY)){app.innerHTML='<div class="ov"><div><h2>Setup needed</h2>Fill config.js with your Supabase URL and key.</div></div>';return}
+ sb=window.supabase.createClient(URL_,KEY);
+ const g=await sb.auth.getSession();
+ if(g.data&&g.data.session)start();else login();
+})();
+</script></body></html>

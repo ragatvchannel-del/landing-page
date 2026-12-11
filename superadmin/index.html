@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Super Admin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--tx:#14181f;--mu:#667085;--bd:#e1e5ea;--ac:#0f766e;--rd:#b42318;--or:#b54708;--gr:#067647}
+@media(prefers-color-scheme:dark){:root{--bg:#10141a;--card:#181d25;--tx:#eef1f5;--mu:#98a2b3;--bd:#2a313c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.w{max-width:900px;margin:0 auto;padding:16px 16px 80px}
+h1{font-size:22px;margin:8px 0 14px}h2{font-size:17px;margin:0 0 10px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+input,select,textarea{padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;min-width:0}
+button{padding:9px 14px;border:0;border-radius:8px;background:var(--ac);color:#fff;font:inherit;cursor:pointer}
+button.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}button.r{background:var(--rd)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row>input{flex:1 1 140px}
+.mu{color:var(--mu);font-size:13px}.k{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;word-break:break-all}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.tabs button{flex:1 1 130px;background:var(--card);color:var(--tx);border:1px solid var(--bd)}.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.sum div{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}.sum b{display:block;font-size:22px}
+.it{border:1px dashed var(--bd);border-radius:10px;padding:10px;margin-top:10px}
+.st{font-weight:600}.ok{color:var(--gr)}.warn{color:var(--or)}.bad{color:var(--rd)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;max-width:90vw;display:none;z-index:99}
+.ov{position:fixed;inset:0;background:#0f1218;color:#fff;display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.ov>div{width:100%;max-width:360px}.ov input{width:100%;margin:6px 0;padding:11px;background:#1b2029;color:#fff;border-color:#444}.ov button{width:100%;margin-top:8px;padding:12px}
+</style></head>
+<body>
+<div id="app"></div><div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../config.js"></script>
+<script>
+const C=window.APP_CONFIG||{},URL_=(C.SUPABASE_URL||'').replace(/\/$/,''),KEY=C.SUPABASE_ANON_KEY||'';
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TN={demo7:'7-day demo',month1:'1 month',year1:'1 year',owner:'Owner',panel:'via admin panel licence'};
+let sb,TAB='res',ACC=[],AK=[],AKF='unused',AKQ='',RQ='',DQ='',USERS=[],PAGES=[],KEYS=[],REQS=[],KF='all',KQ='',PQ='',PF='all';
+function toast(m,t){const e=$('#toast');e.textContent=m;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',t||4000)}
+function cp(t){try{navigator.clipboard.writeText(t);toast('Copied',2000)}catch(e){prompt('Copy:',t)}}
+const rpc=async(n,a)=>{const r=await sb.rpc(n,a||{});if(r.error)throw r.error;return r.data};
+const err=e=>(e&&(e.message||e.details))||'error';
+
+function login(msg){
+ app.innerHTML=`<div class="ov"><div><h2 style="color:#fff">Super Admin login</h2><input id="e" type="email" placeholder="Owner email"><input id="p" type="password" placeholder="Password"><button id="b">Login</button><div id="m" style="color:#f5a3a3;margin-top:8px;font-size:13px">${esc(msg||'')}</div></div></div>`;
+ const go=async()=>{$('#m').textContent='Signing in…';const r=await sb.auth.signInWithPassword({email:$('#e').value.trim(),password:$('#p').value});if(r.error){$('#m').textContent=r.error.message;return}start()};
+ $('#b').onclick=go;$('#p').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+}
+async function start(){
+ let own=false;try{own=(await rpc('is_owner'))===true}catch(e){}
+ if(!own){await sb.auth.signOut();login('This login is not the owner account.');return}
+ await loadAll();draw();
+}
+async function loadAll(){
+ const t=async(n,f)=>{try{return await f()}catch(e){toast('Could not load '+n+': '+err(e),8000);return[]}};
+ ACC=await t('panels',()=>rpc('sa_list_accounts'));
+ const ak=await sb.from('account_keys').select('*').order('created_at',{ascending:false}).limit(2000);
+ if(ak.error)toast('Could not load master keys: '+err(ak.error),8000);else AK=ak.data;
+ PAGES=await t('pages',()=>rpc('admin_list_pages'));
+ const k=await sb.from('license_keys').select('*').order('created_at',{ascending:false}).limit(1000);
+ if(k.error)toast('Could not load keys: '+err(k.error),8000);else KEYS=k.data;
+ const q=await sb.from('key_requests').select('*').order('id',{ascending:false}).limit(300);
+ if(q.error)toast('Could not load requests: '+err(q.error),8000);else REQS=q.data;
+}
+const dleft=p=>(p.panel_expires&&(!p.expires_at||new Date(p.panel_expires)>new Date(p.expires_at)))?Math.ceil((new Date(p.panel_expires)-new Date())/864e5):p.expires_at?Math.ceil((new Date(p.expires_at)-new Date())/864e5):null;
+function stat(p){
+ if(p.license_type==='owner')return['👑 Owner page — no limit','ok'];
+ const pe=p.panel_expires&&(!p.expires_at||new Date(p.panel_expires)>new Date(p.expires_at));
+ if(pe)p={...p,expires_at:p.panel_expires,license_type:'panel'};
+ if(!p.expires_at)return['🔒 Admin panel has no key — link OFF','bad'];
+ const d=dleft(p),dt=new Date(p.expires_at).toLocaleDateString();
+ if(d<=0)return['🔴 Expired on '+dt+' — website OFF','bad'];
+ return[(d<=7?'🟠':'🟢')+' Active — '+d+' day'+(d>1?'s':'')+' left (until '+dt+') · '+(TN[p.license_type]||''),d<=7?'warn':'ok'];
+}
+function draw(){
+ const real=PAGES.filter(p=>p.license_type!=='owner'),act=real.filter(p=>dleft(p)>0).length,soon=real.filter(p=>{const d=dleft(p);return d!==null&&d>0&&d<=7}).length;
+ const off=real.length-act,un=KEYS.filter(k=>k.status==='unused').length,nr=REQS.filter(r=>r.status==='new').length;
+ const tb=(t,l)=>`<button class="${TAB===t?'on':''}" onclick="tab('${t}')">${l}</button>`;
+ app.innerHTML=`<div class="w"><div class="row" style="justify-content:space-between"><h1>🛡 Super Admin</h1><button class="g" onclick="logout()">Logout</button></div>
+ <div class="sum"><div><b>${ACC.filter(a=>a.role==='reseller').length}</b><span class="mu">Reseller panels</span></div><div><b>${ACC.filter(a=>a.role==='admin').length}</b><span class="mu">Admin panels</span></div><div><b>${real.length}</b><span class="mu">Customer links</span></div><div><b class="ok">${act}</b><span class="mu">Active</span></div><div><b class="warn">${soon}</b><span class="mu">Expiring in 7 days</span></div><div><b class="bad">${off}</b><span class="mu">Expired / no key</span></div><div><b>${un}</b><span class="mu">Unused page keys (old)</span></div><div><b>${AK.filter(k=>k.status==='unused').length}</b><span class="mu">Unused master keys</span></div></div>
+ <div class="tabs">${tb('res','🏢 Resellers')}${tb('adm','🧑‍💼 Admin panels')}${tb('mk','🗝 Master keys')}${tb('pages','🔗 Customer links')}${tb('reqs','📨 Requests'+(nr?' ('+nr+')':''))}${tb('keys','🔑 Page keys (old)')}</div>
+ ${TAB==='res'?accHTML('reseller'):TAB==='adm'?accHTML('admin'):TAB==='mk'?mkHTML():TAB==='pages'?pagesHTML():TAB==='reqs'?reqsHTML():keysHTML()}</div>`;
+}
+window.tab=t=>{TAB=t;draw()};
+window.logout=async()=>{await sb.auth.signOut();location.reload()};
+window.refresh=async()=>{await loadAll();draw()};
+
+/* ---------- pages (licences) ---------- */
+function pagesHTML(){
+ const q=PQ.toLowerCase();
+ const L=PAGES.filter(p=>p.license_type!=='owner').filter(p=>{const d=dleft(p);return PF==='all'||(PF==='active'&&d>0)||(PF==='soon'&&d>0&&d<=7)||(PF==='off'&&!(d>0))}).filter(p=>!q||(p.slug+' '+p.brand+' '+p.owner_email).toLowerCase().includes(q));
+ return `<div class="c"><h2>All landing pages</h2><div class="row"><select onchange="PF=this.value;draw()"><option value="all"${PF==='all'?' selected':''}>All</option><option value="active"${PF==='active'?' selected':''}>Active</option><option value="soon"${PF==='soon'?' selected':''}>Expiring in 7 days</option><option value="off"${PF==='off'?' selected':''}>Expired / no key</option></select><input id="pq" placeholder="Search brand / page / user" value="${esc(PQ)}" oninput="PQ=this.value;clearTimeout(window.qt);window.qt=setTimeout(()=>{draw();const e=$('#pq');e.focus();e.setSelectionRange(9999,9999)},350)"></div>
+ ${L.map(p=>{const[s,c]=stat(p);return `<div class="it"><div><b>${esc(p.brand)}</b> <span class="mu">/#${esc(p.slug)}</span></div><div class="mu">🧑‍💼 ${esc(p.panel_name||p.owner_email||'—')}${p.reseller?' · 🏢 '+esc(p.reseller):''} · 💬 ${p.wa} WhatsApp clicks</div><div class="st ${c}">${esc(s)}</div>
+ <div class="row" style="margin-top:8px"><button class="g" onclick="pg('${esc(p.slug)}','demo7',7)">+7 days</button><button class="g" onclick="pg('${esc(p.slug)}','month1',30)">+30 days</button><button class="g" onclick="pg('${esc(p.slug)}','year1',365)">+1 year</button><button class="r" onclick="poff('${esc(p.slug)}')">Switch OFF</button></div>
+ <div class="row" style="margin-top:8px"><input type="date" id="d_${esc(p.slug)}"><button class="g" onclick="pset('${esc(p.slug)}')">Set expiry date</button></div></div>`}).join('')||'<div class="mu" style="margin-top:8px">No pages.</div>'}</div>`;
+}
+window.pg=async(s,t,d)=>{try{await rpc('admin_page_grant',{p_slug:s,p_type:t,p_days:d});toast('Extended ✓',3000);refresh()}catch(e){toast(err(e),8000)}};
+window.poff=async s=>{if(!confirm('Switch this website OFF now?'))return;try{await rpc('admin_page_set_expiry',{p_slug:s,p_expires:new Date(Date.now()-1000).toISOString()});toast('Switched OFF',3000);refresh()}catch(e){toast(err(e),8000)}};
+window.pset=async s=>{const v=$('[id="d_'+s+'"]').value;if(!v){toast('Pick a date first',3000);return}try{await rpc('admin_page_set_expiry',{p_slug:s,p_expires:new Date(v+'T23:59:59').toISOString()});toast('Expiry set ✓',3000);refresh()}catch(e){toast(err(e),8000)}};
+
+/* ---------- reseller panels & admin panels ---------- */
+const RN={reseller:'Reseller panel',admin:'Admin panel'};
+const resellers=()=>ACC.filter(a=>a.role==='reseller');
+function aStat(a){
+ if(a.disabled)return['⛔ Switched off','bad'];
+ if(!a.expires_at)return['🔒 No key yet — panel locked','bad'];
+ const d=Math.ceil((new Date(a.expires_at)-new Date())/864e5),dt=new Date(a.expires_at).toLocaleDateString();
+ if(d<=0)return['🔴 Expired on '+dt+' — panel OFF','bad'];
+ return[(d<=7?'🟠':'🟢')+' Active — '+d+' day'+(d>1?'s':'')+' left (until '+dt+') · '+(TN[a.license_type]||a.license_type||''),d<=7?'warn':'ok'];
+}
+const panelUrl=r=>new URL(r==='reseller'?'../reseller/':'../admin/',location.href).href;
+function accHTML(role){
+ const q=(role==='reseller'?RQ:DQ).toLowerCase(),qv=role==='reseller'?'RQ':'DQ';
+ const L=ACC.filter(a=>a.role===role).filter(a=>!q||(a.name+' '+a.email+' '+a.phone+' '+a.note+' '+a.parent_name).toLowerCase().includes(q));
+ const ko=AK.filter(k=>k.status==='unused'&&k.role===role&&!k.holder_id);
+ const opts=`<option value="">— no key now —</option>`+ko.map(k=>`<option value="${esc(k.key)}">${esc(TN[k.type])} · ${esc(k.key)}</option>`).join('');
+ return `<div class="c"><h2>➕ Create a ${RN[role].toLowerCase()}</h2><div class="row"><input id="an" placeholder="Name / business"><input id="aph" placeholder="Phone / WhatsApp"></div><div class="row" style="margin-top:8px"><input id="ae" type="email" placeholder="Email (login)"><input id="apw" type="text" placeholder="Password (min 6)"></div>
+ <div class="row" style="margin-top:8px">${role==='admin'?`<select id="apar"><option value="">Under: Super Admin (me)</option>${resellers().map(r=>`<option value="${r.user_id}">Under reseller: ${esc(r.name||r.email)}</option>`).join('')}</select>`:''}<select id="ak">${opts}</select><button onclick="mkAcc('${role}')">Create</button></div>
+ <div class="mu" style="margin-top:8px">Panel link: <b>${esc(panelUrl(role))}</b> — give it with this email and password. ${role==='reseller'?'A reseller can create many admin panels and give them keys. It cannot create resellers.':'An admin panel can create many customer links: many brands, and many links for one brand.'}</div></div>
+ <div class="c"><h2>${RN[role]}s (${ACC.filter(a=>a.role===role).length})</h2><input id="aq" style="width:100%" placeholder="Search name / email / phone" value="${esc(role==='reseller'?RQ:DQ)}" oninput="${qv}=this.value;clearTimeout(window.qt);window.qt=setTimeout(()=>{draw();const e=$('#aq');e.focus();e.setSelectionRange(9999,9999)},350)">
+ ${L.map(a=>{const[s,c]=aStat(a);return `<div class="it"><div><b>${esc(a.name||a.email)}</b> <span class="mu">${esc(a.email)}${a.phone?' · 📞 '+esc(a.phone):''}</span></div>
+ <div class="mu">${role==='reseller'?`🧑‍💼 ${a.admins} admin panel${a.admins==1?'':'s'} · 🗝 ${a.keys_unused} unused keys in stock`:`${a.parent_name?'🏢 under '+esc(a.parent_name):'👑 under Super Admin'} · 🔗 ${a.pages} customer link${a.pages==1?'':'s'} · 💬 ${a.wa} WhatsApp clicks`} · made ${new Date(a.created_at).toLocaleDateString()}</div><div class="st ${c}">${esc(s)}</div>
+ <div class="row" style="margin-top:8px"><button class="g" onclick="ag('${a.user_id}','demo7',7)">+7 days</button><button class="g" onclick="ag('${a.user_id}','month1',30)">+1 month</button><button class="g" onclick="ag('${a.user_id}','year1',365)">+1 year</button><input type="date" id="d_${a.user_id}"><button class="g" onclick="aset('${a.user_id}')">Set expiry</button></div>
+ <div class="row" style="margin-top:8px"><input id="t_${a.user_id}" placeholder="Apply a master key" style="text-transform:uppercase"><button class="g" onclick="akey('${a.user_id}')">Apply key</button>${role==='reseller'?`<button class="g" onclick="tab('mk');setTimeout(()=>{const e=$('#mh');if(e){e.value='${a.user_id}';$('#mr').value='admin'}},0)">Give admin keys →</button>`:''}</div>
+ <div class="row" style="margin-top:8px"><input id="n_${a.user_id}" placeholder="Name" value="${esc(a.name)}"><input id="p_${a.user_id}" placeholder="Phone" value="${esc(a.phone)}"><input id="o_${a.user_id}" placeholder="Note" value="${esc(a.note)}"><button class="g" onclick="svA('${a.user_id}')">Save</button><button class="${a.disabled?'':'r'}" onclick="onoff('${a.user_id}',${!a.disabled})">${a.disabled?'Switch ON':'Switch OFF'}</button></div></div>`}).join('')||'<div class="mu" style="margin-top:8px">None yet.</div>'}</div>`;
+}
+window.mkAcc=async role=>{
+ const name=$('#an').value.trim(),phone=$('#aph').value.trim(),email=$('#ae').value.trim(),pw=$('#apw').value,key=$('#ak').value,par=role==='admin'?($('#apar').value||null):null;
+ if(!email){toast('Enter the email',5000);return}
+ try{
+  if(pw&&pw.length<6){toast('Password must be at least 6 characters',6000);return}
+  toast('Creating…',0);
+  const uid=await rpc('sa_create_account',{p_email:email,p_password:pw,p_role:role,p_parent:par,p_name:name,p_phone:phone,p_note:''});
+  let msg=RN[role]+' created ✓';
+  if(key){const k=await rpc('sa_apply_key',{p_user:uid,p_key:key});msg+=k&&k.ok?' · active until '+new Date(k.expires_at).toLocaleDateString():' · key not applied: '+((k&&k.error)||'error')}
+  toast(msg+(pw?' — login details copied':''),8000);if(pw)cp('Panel: '+panelUrl(role)+'\nEmail: '+email+'\nPassword: '+pw);
+  await refresh();
+ }catch(e){toast('Could not create: '+err(e),9000)}
+};
+window.ag=async(id,t,d)=>{try{await rpc('sa_account_grant',{p_user:id,p_type:t,p_days:d});toast('Extended ✓',3000);refresh()}catch(e){toast(err(e),8000)}};
+window.aset=async id=>{const v=$('#d_'+id).value;if(!v){toast('Pick a date first',3000);return}try{await rpc('sa_account_set_expiry',{p_user:id,p_expires:new Date(v+'T23:59:59').toISOString()});toast('Expiry set ✓',3000);refresh()}catch(e){toast(err(e),8000)}};
+window.akey=async id=>{const v=$('#t_'+id).value.trim();if(!v){toast('Type a key',3000);return}try{const r=await rpc('sa_apply_key',{p_user:id,p_key:v.toUpperCase()});if(!r||!r.ok){toast((r&&r.error)||'Could not apply',8000);return}toast('✓ Active until '+new Date(r.expires_at).toLocaleDateString(),5000);refresh()}catch(e){toast(err(e),8000)}};
+const updA=(id,dis)=>rpc('sa_update_account',{p_user:id,p_name:$('#n_'+id).value,p_phone:$('#p_'+id).value,p_note:$('#o_'+id).value,p_disabled:dis});
+window.svA=async id=>{const a=ACC.find(x=>x.user_id===id);try{await updA(id,!!(a&&a.disabled));toast('Saved ✓',2500);refresh()}catch(e){toast(err(e),8000)}};
+window.onoff=async(id,dis)=>{if(dis&&!confirm('Switch this panel OFF?'))return;try{await updA(id,dis);refresh()}catch(e){toast(err(e),8000)}};
+
+/* ---------- master keys (open panels) ---------- */
+function mkHTML(){
+ const q=AKQ.toLowerCase(),who=id=>{const a=ACC.find(x=>x.user_id===id);return a?(a.name||a.email):''};
+ const L=AK.filter(k=>(AKF==='all'||k.status===AKF)&&(!q||(k.key+' '+k.note+' '+(k.used_email||'')+' '+who(k.holder_id)).toLowerCase().includes(q)));
+ return `<div class="c"><h2>🗝 Generate master keys</h2><div class="row"><select id="mr"><option value="admin">Admin panel key (A…)</option><option value="reseller">Reseller panel key (R…)</option></select><select id="mt"><option value="year1">1 year</option><option value="month1">1 month</option><option value="demo7">7-day demo</option></select><input id="mn" type="number" min="1" max="200" value="1" style="max-width:90px"></div>
+ <div class="row" style="margin-top:8px"><select id="mh"><option value="">Keep in my stock</option>${resellers().map(r=>`<option value="${r.user_id}">Give to reseller: ${esc(r.name||r.email)}</option>`).join('')}</select><input id="mno" placeholder="Note (client name)"><button onclick="mkGen()">Generate</button></div>
+ <div class="mu" style="margin-top:6px">Reseller keys open reseller panels. Admin keys open admin panels. Give admin keys to a reseller and they appear in that reseller’s stock. A demo key works once, only on a new panel. Up to 200 per click.</div><div id="newk"></div></div>
+ <div class="c"><h2>All master keys (${AK.length})</h2><div class="row"><select onchange="AKF=this.value;draw()"><option value="unused"${AKF==='unused'?' selected':''}>Unused</option><option value="used"${AKF==='used'?' selected':''}>Used</option><option value="all"${AKF==='all'?' selected':''}>All</option></select><input id="akq" placeholder="Search key / note / reseller / user" value="${esc(AKQ)}" oninput="AKQ=this.value;clearTimeout(window.qt);window.qt=setTimeout(()=>{draw();const e=$('#akq');e.focus();e.setSelectionRange(9999,9999)},350)"></div>
+ ${L.map(k=>`<div class="it"><div class="k"><b>${esc(k.key)}</b></div><div class="mu">${esc(RN[k.role])} · ${esc(TN[k.type]||k.type)}${k.note?' · '+esc(k.note):''} · ${k.holder_id?'🏢 with '+esc(who(k.holder_id)):'👑 my stock'} · ${k.status==='used'?'✅ used by <b>'+esc(k.used_email||'')+'</b> ('+new Date(k.used_at).toLocaleDateString()+')':'🆕 unused'}</div><div class="row" style="margin-top:6px"><button class="g" onclick="cp('${esc(k.key)}')">Copy</button>${k.status==='unused'?`${k.holder_id?`<button class="g" onclick="hold('${esc(k.key)}',null)">Take back</button>`:''}<button class="r" onclick="dmk('${esc(k.key)}')">Delete</button>`:''}</div></div>`).join('')||'<div class="mu" style="margin-top:8px">No keys.</div>'}</div>`;
+}
+window.mkGen=async()=>{
+ const r=$('#mr').value,t=$('#mt').value,n=Math.min(200,Math.max(1,parseInt($('#mn').value)||1)),h=$('#mh').value||null,note=$('#mno').value;
+ if(h&&r!=='admin'){toast('Only admin panel keys can be given to a reseller',6000);return}
+ try{const ks=await rpc('sa_generate_account_keys',{p_role:r,p_type:t,p_count:n,p_note:note,p_holder:h});await loadAll();draw();
+  $('#newk').innerHTML=`<div class="it"><div class="mu">New ${esc(RN[r].toLowerCase())} keys (${ks.length}) — ${esc(TN[t])}</div><textarea id="nk" rows="${Math.min(8,ks.length+1)}" style="width:100%;margin-top:6px" readonly>${esc(ks.join('\n'))}</textarea><button class="g" style="margin-top:6px" onclick="cp($('#nk').value)">Copy all</button></div>`;
+  toast('Generated '+ks.length+' key(s)',3000)}catch(e){toast('Could not generate: '+err(e),9000)}
+};
+window.hold=async(k,h)=>{try{await rpc('sa_set_key_holder',{p_key:k,p_holder:h});refresh()}catch(e){toast(err(e),8000)}};
+window.dmk=async k=>{if(!confirm('Delete this unused key?'))return;const r=await sb.from('account_keys').delete().eq('key',k).eq('status','unused');if(r.error)toast(err(r.error),8000);else refresh()};
+
+/* ---------- key requests (purchases) ---------- */
+function reqsHTML(){
+ return `<div class="c"><h2>Key requests</h2><div class="mu">A user asks for a key inside the Studio. Take the payment (UPI / WhatsApp), then press <b>Generate &amp; send key</b> — the key appears in their Studio automatically.</div>
+ ${REQS.map(r=>`<div class="it"><div><b>${esc(TN[r.plan]||r.plan)}</b> · ${esc(r.email)} ${r.page_slug?'· page <b>'+esc(r.page_slug)+'</b>':''}</div><div class="mu">${new Date(r.created_at).toLocaleString()}${r.message?' · “'+esc(r.message)+'”':''}</div>
+ ${r.status==='new'?`<div class="row" style="margin-top:8px"><button onclick="ful(${r.id})">Generate &amp; send key</button><button class="g" onclick="rej(${r.id})">Reject</button></div>`:r.status==='sent'?`<div class="ok">✅ Sent — <span class="k">${esc(r.key)}</span> <button class="g" onclick="cp('${esc(r.key)}')">Copy</button></div>`:'<div class="bad">❌ Rejected</div>'}</div>`).join('')||'<div class="mu" style="margin-top:8px">No requests yet.</div>'}</div>`;
+}
+window.ful=async id=>{try{const k=await rpc('admin_fulfill_request',{p_id:id});toast('Key sent: '+k,8000);refresh()}catch(e){toast(err(e),8000)}};
+window.rej=async id=>{if(!confirm('Reject this request?'))return;try{await rpc('admin_reject_request',{p_id:id});refresh()}catch(e){toast(err(e),8000)}};
+
+/* ---------- keys ---------- */
+function keysHTML(){
+ const q=KQ.toLowerCase(),L=KEYS.filter(k=>(KF==='all'||k.status===KF)&&(!q||(k.key+' '+(k.note||'')+' '+(k.customer_email||'')+' '+(k.page_slug||'')).toLowerCase().includes(q)));
+ return `<div class="c"><h2>Generate serial keys</h2><div class="row"><select id="kt"><option value="month1">1 month</option><option value="year1">1 year</option><option value="demo7">7-day demo</option></select><input id="kn" type="number" min="1" max="200" value="1" style="max-width:100px"><input id="kno" placeholder="Note (client name)"><button onclick="gen()">Generate</button></div><div class="mu" style="margin-top:6px">Up to 200 per click. Generate as many times as you like.</div><div id="newk"></div></div>
+ <div class="c"><h2>All keys (${KEYS.length})</h2><div class="row"><select onchange="KF=this.value;draw()"><option value="all"${KF==='all'?' selected':''}>All</option><option value="unused"${KF==='unused'?' selected':''}>Unused</option><option value="used"${KF==='used'?' selected':''}>Used</option></select><input id="kq" placeholder="Search key / note / user / page" value="${esc(KQ)}" oninput="KQ=this.value;clearTimeout(window.qt);window.qt=setTimeout(()=>{draw();const e=$('#kq');e.focus();e.setSelectionRange(9999,9999)},350)"></div>
+ ${L.map(k=>`<div class="it"><div class="k"><b>${esc(k.key)}</b></div><div class="mu">${esc(TN[k.type]||k.type)}${k.note?' · '+esc(k.note):''} · ${k.status==='used'?'✅ used on <b>'+esc(k.page_slug||'')+'</b> by '+esc(k.customer_email||'')+' ('+new Date(k.used_at).toLocaleDateString()+')':'🆕 unused'}</div><div class="row" style="margin-top:6px"><button class="g" onclick="cp('${esc(k.key)}')">Copy</button>${k.status==='unused'?`<button class="r" onclick="dk('${esc(k.key)}')">Delete</button>`:''}</div></div>`).join('')||'<div class="mu" style="margin-top:8px">No keys.</div>'}</div>`;
+}
+window.gen=async()=>{
+ const t=$('#kt').value,n=Math.min(200,Math.max(1,parseInt($('#kn').value)||1)),note=$('#kno').value;
+ try{const ks=await rpc('generate_keys',{p_type:t,p_count:n,p_note:note});await loadAll();draw();
+  $('#newk').innerHTML=`<div class="it"><div class="mu">New keys (${ks.length}) — ${esc(TN[t])}</div><textarea id="nk" rows="${Math.min(8,ks.length+1)}" style="width:100%;margin-top:6px" readonly>${esc(ks.join('\n'))}</textarea><button class="g" style="margin-top:6px" onclick="cp($('#nk').value)">Copy all</button></div>`;
+  toast('Generated '+ks.length+' key(s)',3000)}catch(e){toast('Could not generate: '+err(e),9000)}
+};
+window.dk=async k=>{const r=await sb.from('license_keys').delete().eq('key',k).eq('status','unused');if(r.error)toast(err(r.error),8000);else{await loadAll();draw()}};
+
+(async()=>{
+ if(!URL_||!KEY||/YOUR_/.test(URL_+KEY)){app.innerHTML='<div class="ov"><div><h2>Setup needed</h2>Fill config.js with your Supabase URL and key.</div></div>';return}
+ sb=window.supabase.createClient(URL_,KEY);
+ const g=await sb.auth.getSession();
+ if(g.data&&g.data.session)start();else login();
+})();
+</script></body></html>
