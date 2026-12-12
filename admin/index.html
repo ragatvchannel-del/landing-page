@@ -236,7 +236,7 @@ function panelOn(){const A=window.ACCOUNT;return !!(A&&(A.role==='owner'||(A.act
 function licHTML(p){const e=p.licExpires?new Date(p.licExpires):null,now=new Date();
  const st=panelOn()||(e&&e>now)?'🟢 Live — customers can open this link':'🔴 OFF — your admin panel licence has ended';
  return `<div style="margin-top:8px" class="mu">${esc(st)}</div>`}
-function panelCard(){const A=window.ACCOUNT||{};if(A.role==='owner')return '<div class="c"><h2>👑 Super Admin</h2><div class="mu">Your links never expire. Manage keys and panels in <a href="../superadmin/">Super Admin</a>.</div></div>';
+function panelCard(){const A=window.ACCOUNT||{};if(A.role==='owner')return '';
  const e=A.expires_at?new Date(A.expires_at):null,d=e?Math.ceil((e-new Date())/864e5):0;
  const st=!e||d<=0?'🔴 Expired — your links are OFF':(d<=7?'🟠':'🟢')+' Active — '+d+' day'+(d>1?'s':'')+' left (until '+e.toLocaleDateString()+') · '+(LT[A.license_type]||'');
  const who=A.parent_name||A.parent_email;
