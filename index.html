@@ -90,7 +90,8 @@ const L=s=>LANG==='ta'?String(s??'').split('\n').map(taLine).join('\n'):String(s
 const tx=(o,k,d)=>{const v=o[k]===undefined?d:o[k];if(!v)return '';return LANG==='ta'&&(o[k+'Ta']||'').trim()?o[k+'Ta']:L(v)};
 window.setLang=l=>{LANG=l;try{localStorage.setItem('lp_lang',l)}catch(e){}if(!CUR)return;const c=CART,y=scrollY,bk=document.getElementById('bk');landing(CUR);if(bk)app.prepend(bk);CART=c;cartBar();scrollTo(0,y)};
 const base=()=>window.PUBLIC_BASE||location.href.split('#')[0];
-const link=s=>base()+'#'+s;
+// /p/<name> links carry the picture shown when the link is shared (see api/page.js)
+const link=s=>/^https:/.test(base())?new URL('p/'+encodeURIComponent(s),base()).href:base()+'#'+s;
 const slugify=t=>(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||('page-'+Math.random().toString(36).slice(2,7));
 const safeUrl=u=>/^https:\/\/|^\/_blob\/|^data:(image|video)\//.test(u||'')?u:'';
 function embed(u){u=safeUrl(u);if(!u)return'';
@@ -349,7 +350,8 @@ document.addEventListener('change',async e=>{const t=e.target;if(form&&t.dataset
  toast('Uploading '+(isV?'video':'image')+'… please wait',0);
  const u=await up(f);if(t.dataset.sub)form[t.dataset.sub][+t.dataset.i][t.dataset.up]=u;else form[t.dataset.up]=u;toast('Uploaded ✓ — now press Save',5000);admin()}catch(x){const c=x&&x.code;toast(c==='too_large'?'File is too large (limit 50 MB).':c==='unsupported_type'?'This file type is not supported. Use MP4 or WebM for video, PNG/JPG for images.':c==='quota_or_state'?'Storage is full. Remove old files first.':(c==='not_granted'||!assets)?'Upload needs Editor access.':'Upload failed ('+((x&&(x.message||x.code))||'error')+')',9000);t.value=''}});
 
-function route(){const h=location.hash.slice(1);const p=h&&pages.find(x=>x.slug===h);
+function route(){const h=location.hash.slice(1)||window.PAGE_SLUG||'';const p=h&&pages.find(x=>x.slug===h);
+ if(p&&location.protocol==='https:'){window.PAGE_SLUG=p.slug;history.replaceState(null,'','/p/'+encodeURIComponent(p.slug)+location.search)}
  if(p)landing(p);else if(h&&!loaded)app.innerHTML='<div class="w mu">Loading…</div>';
  else if(h)app.innerHTML='<div class="w">This page is not active. Please contact the owner.</div>';
  else if(isAdmin)admin();else app.innerHTML='<div class="w"><h1>Landing Page Studio</h1><div class="mu">Open a landing page link to see the page.</div></div>'}

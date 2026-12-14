@@ -18,7 +18,7 @@
       if (MODE === 'admin') {
         var r = await rest('pages?select=slug,data,expires_at,license_type&order=updated_at.desc'); if (!r.ok) await fail(r); rows = await r.json();
       } else {
-        var s = decodeURIComponent(location.hash.slice(1));
+        var s = decodeURIComponent(location.hash.slice(1)) || window.PAGE_SLUG || '';
         if (!s) { SUB.next({ docs: [] }); return; }
         var r2 = await fetch(URL_ + '/rest/v1/pages?slug=eq.' + encodeURIComponent(s) + '&select=slug,data', { headers: { apikey: KEY } });
         if (!r2.ok) await fail(r2); rows = await r2.json();

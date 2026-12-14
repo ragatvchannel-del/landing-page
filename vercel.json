@@ -1,0 +1,9 @@
+{
+  "rewrites": [
+    { "source": "/p/:slug", "destination": "/api/page?slug=:slug" },
+    { "source": "/share/:v/:slug.jpg", "destination": "/api/og?slug=:slug&v=:v" }
+  ],
+  "functions": {
+    "api/*.js": { "includeFiles": "{index.html,config.js}" }
+  }
+}
